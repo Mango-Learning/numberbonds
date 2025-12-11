@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Number Bonds Practice</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #eef3f7; padding: 20px; display: flex; justify-content: center; }
+    .app { background: white; padding: 30px; max-width: 480px; width: 100%; border-radius: 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+    h2 { text-align:center; font-size:28px; margin-bottom:20px; }
+    .checkboxes { display:flex; flex-wrap:wrap; justify-content:center; gap:20px; }
+    .checkboxes label { font-size:24px; margin:12px; display:flex; align-items:center; }
+    .checkboxes input { transform:scale(2); margin-right:12px; }
+    .question { font-size:36px; text-align:center; margin:20px 0; font-weight:bold; }
+    input.answer { width:100%; padding:14px; font-size:24px; border-radius:10px; border:1px solid #ccc; }
+    button { width:100%; padding:16px; margin-top:15px; border-radius:12px; border:none; background:#4e8ef7; color:white; font-size:22px; font-weight:bold; cursor:pointer; }
+    button:hover { background:#3c6fd0; }
+    #stars { text-align:center; font-size:32px; margin-bottom:10px; }
+    .result { font-size:22px; text-align:center; margin-top:20px; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <div id="setup">
+    <h2>Select Number Bond</h2>
+    <div class="checkboxes" id="nbCheckboxes">
+      <label><input type="checkbox" value="10"> 10</label>
+      <label><input type="checkbox" value="20"> 20</label>
+      <label><input type="checkbox" value="50"> 50</label>
+      <label><input type="checkbox" value="100"> 100</label>
+    </div>
+    <button id="startBtn">Start</button>
+  </div>
+
+  <div id="quiz" style="display:none;">
+    <div id="stars"></div>
+    <div class="question" id="question"></div>
+    <input class="answer" id="answer" placeholder="Your answer" />
+    <button id="submitBtn">Submit</button>
+    <div class="result" id="feedback"></div>
+  </div>
+
+  <div id="summary" style="display:none; text-align:center;"></div>
+
+</div>
+
+<script>
+  let targets = [];
+  let currentTarget = 0;
+  let currentA = 0;
+  let score = 0;
+  let questionCount = 0;
+  let totalQuestions = 10;
+  let usedQuestions = [];
+
+  const starsEl = document.getElementById('stars');
+
+  document.getElementById('startBtn').addEventListener('click', startTest);
+  document.getElementById('submitBtn').addEventListener('click', submitAnswer);
+
+  function startTest() {
+    usedQuestions = [];
+    const checks = document.querySelectorAll('#nbCheckboxes input[type=checkbox]');
+    targets = Array.from(checks).filter(c => c.checked).map(c => parseInt(c.value));
+
+    if (targets.length === 0) {
+      alert('Please select at least one number bond set!');
+      return;
+    }
+
+    score = 0;
+    questionCount = 0;
+
+    if (targets.length === 1 && targets[0] === 10) {
+      totalQuestions = 5;
+    } else {
+      totalQuestions = 10;
+    }
+
+    document.getElementById('setup').style.display = 'none';
+    document.getElementById('quiz').style.display = 'block';
+
+    starsEl.innerHTML = '';
+    for (let i = 0; i < totalQuestions; i++) {
+      const star = document.createElement('span');
+      star.innerText = '★';
+      star.style.color = 'lightgray';
+      star.id = `star${i}`;
+      starsEl.appendChild(star);
+    }
+
+    nextQuestion();
+  }
+
+  function nextQuestion() {
+    let target = targets[Math.floor(Math.random() * targets.length)];
+    let a, key;
+
+    do {
+      a = Math.floor(Math.random() * target);
+      key = `${target}-${a}`;
+    } while (usedQuestions.includes(key) && usedQuestions.length < totalQuestions);
+
+    usedQuestions.push(key);
+    currentTarget = target;
+    currentA = a;
+
+    document.getElementById('question').innerText = `${a} + ? = ${target}`;
+    document.getElementById('answer').value = '';
+    document.getElementById('feedback').innerText = '';
+    document.getElementById('answer').focus();
+  }
+
+  function submitAnswer() {
+    const raw = document.getElementById('answer').value.trim();
+    const userAns = raw === '' ? NaN : parseInt(raw, 10);
+    const correct = currentTarget - currentA;
+
+    const star = document.getElementById(`star${questionCount}`);
+    if (!isNaN(userAns) && userAns === correct) {
+      score++;
+      document.getElementById('feedback').innerText = 'Correct!';
+      star.style.color = 'gold';
+    } else {
+      document.getElementById('feedback').innerText = `Incorrect — the answer was ${correct}`;
+      star.style.color = 'red';
+    }
+
+    questionCount++;
+
+    if (questionCount < totalQuestions) {
+      setTimeout(nextQuestion, 800);
+    } else {
+      setTimeout(showSummary, 600);
+    }
+  }
+
+  function showSummary() {
+    document.getElementById('quiz').style.display = 'none';
+    const sum = document.getElementById('summary');
+    sum.style.display = 'block';
+    sum.innerHTML = `<h2 style='font-size:40px;'>Finished!</h2>
+      <p style='font-size:32px;'>You scored ${score} out of ${totalQuestions}.</p>
+      <div style='font-size:36px;color:gold;'>${'★'.repeat(score)}</div>
+      <button onclick='resetGame()'>Start Again</button>`;
+  }
+
+  function resetGame() {
+    document.getElementById('summary').style.display = 'none';
+    document.getElementById('setup').style.display = 'block';
+
+    const checks = document.querySelectorAll('#nbCheckboxes input[type=checkbox]');
+    checks.forEach(c => c.checked = false);
+
+    score = 0;
+    questionCount = 0;
+    usedQuestions = [];
+    starsEl.innerHTML = '';
+  }
+</script>
+
+</body>
+</html>
